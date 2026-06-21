@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Search Visualizer</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#0f172a,#1e293b,#312e81);
+    overflow-x:hidden;
+}
+
+body::before{
+    content:'';
+    position:absolute;
+    width:500px;
+    height:500px;
+    background:#6366f1;
+    border-radius:50%;
+    filter:blur(150px);
+    top:-150px;
+    left:-100px;
+    opacity:.4;
+}
+
+body::after{
+    content:'';
+    position:absolute;
+    width:500px;
+    height:500px;
+    background:#06b6d4;
+    border-radius:50%;
+    filter:blur(150px);
+    bottom:-150px;
+    right:-100px;
+    opacity:.4;
+}
+
+.container{
+    width:95%;
+    max-width:1200px;
+    backdrop-filter:blur(18px);
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:30px;
+    padding:35px;
+    color:white;
+    position:relative;
+    z-index:10;
+    box-shadow:0 25px 50px rgba(0,0,0,.35);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    font-size:2.8rem;
+    letter-spacing:1px;
+}
+
+.controls{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:25px;
+}
+
+input{
+    padding:14px;
+    border:none;
+    outline:none;
+    border-radius:14px;
+    background:rgba(255,255,255,.12);
+    color:white;
+    font-size:1rem;
+}
+
+input::placeholder{
+    color:#d1d5db;
+}
+
+button{
+    padding:14px;
+    border:none;
+    border-radius:14px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:1rem;
+    transition:.3s;
+}
+
+.generate{
+    background:#06b6d4;
+    color:white;
+}
+
+.search{
+    background:#6366f1;
+    color:white;
+}
+
+.reset{
+    background:#ef4444;
+    color:white;
+}
+
+button:hover{
+    transform:translateY(-3px);
+}
+
+.array-container{
+    min-height:170px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:15px;
+    margin-top:30px;
+}
+
+.box{
+    width:75px;
+    height:75px;
+    border-radius:18px;
+    background:rgba(255,255,255,.1);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:1.3rem;
+    font-weight:bold;
+    transition:.5s;
+    border:1px solid rgba(255,255,255,.15);
+}
+
+.checking{
+    background:#f59e0b !important;
+    transform:scale(1.1);
+}
+
+.found{
+    background:#22c55e !important;
+    transform:scale(1.15);
+}
+
+.notfound{
+    background:#ef4444 !important;
+}
+
+.stats{
+    margin-top:30px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.card{
+    padding:20px;
+    border-radius:18px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.12);
+    text-align:center;
+}
+
+.card h2{
+    font-size:2rem;
+    margin-top:10px;
+}
+
+.status{
+    margin-top:25px;
+    text-align:center;
+    font-size:1.2rem;
+    min-height:35px;
+    font-weight:600;
+}
+
+footer{
+    text-align:center;
+    margin-top:30px;
+    color:#cbd5e1;
+}
+
+@keyframes pop{
+    0%{transform:scale(.7);}
+    100%{transform:scale(1);}
+}
+
+.box{
+    animation:pop .4s ease;
+}
+
+@media(max-width:600px){
+    h1{
+        font-size:2rem;
+    }
+
+    .box{
+        width:60px;
+        height:60px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🔍 Linear Search Visualizer</h1>
+
+<div class="controls">
+    <input id="size" type="number" placeholder="Array Size (5-25)">
+    <button class="generate" onclick="generateArray()">Generate Array</button>
+
+    <input id="target" type="number" placeholder="Target Number">
+    <button class="search" onclick="startSearch()">Start Search</button>
+
+    <button class="reset" onclick="resetVisualizer()">Reset</button>
+</div>
+
+<div class="array-container" id="arrayContainer"></div>
+
+<div class="status" id="status">
+    Generate an array to begin.
+</div>
+
+<div class="stats">
+
+    <div class="card">
+        <p>Comparisons</p>
+        <h2 id="comparisons">0</h2>
+    </div>
+
+    <div class="card">
+        <p>Current Index</p>
+        <h2 id="currentIndex">-</h2>
+    </div>
+
+    <div class="card">
+        <p>Array Size</p>
+        <h2 id="arraySize">0</h2>
+    </div>
+
+</div>
+
+<footer>
+    Linear Search Algorithm Visualization
+</footer>
+
+</div>
+
+<script>
+
+let arr = [];
+let searching = false;
+
+function generateArray(){
+
+    if(searching) return;
+
+    const size = parseInt(document.getElementById("size").value) || 10;
+
+    if(size < 5 || size > 25){
+        alert("Array size should be between 5 and 25");
+        return;
+    }
+
+    arr = [];
+
+    for(let i=0;i<size;i++){
+        arr.push(Math.floor(Math.random()*100)+1);
+    }
+
+    const container = document.getElementById("arrayContainer");
+    container.innerHTML = "";
+
+    arr.forEach(num=>{
+        const div = document.createElement("div");
+        div.className = "box";
+        div.textContent = num;
+        container.appendChild(div);
+    });
+
+    document.getElementById("arraySize").textContent = arr.length;
+    document.getElementById("comparisons").textContent = "0";
+    document.getElementById("currentIndex").textContent = "-";
+    document.getElementById("status").textContent =
+        "Array generated successfully.";
+}
+
+async function startSearch(){
+
+    if(searching) return;
+
+    if(arr.length===0){
+        alert("Generate array first");
+        return;
+    }
+
+    const target = parseInt(document.getElementById("target").value);
+
+    if(isNaN(target)){
+        alert("Enter target value");
+        return;
+    }
+
+    searching = true;
+
+    const boxes = document.querySelectorAll(".box");
+
+    let comparisons = 0;
+
+    document.getElementById("status").textContent =
+        "Searching...";
+
+    for(let i=0;i<arr.length;i++){
+
+        boxes.forEach(b=>{
+            b.classList.remove("checking");
+        });
+
+        boxes[i].classList.add("checking");
+
+        comparisons++;
+
+        document.getElementById("comparisons").textContent =
+            comparisons;
+
+        document.getElementById("currentIndex").textContent =
+            i;
+
+        await new Promise(resolve=>setTimeout(resolve,700));
+
+        if(arr[i]===target){
+
+            boxes[i].classList.remove("checking");
+            boxes[i].classList.add("found");
+
+            document.getElementById("status").innerHTML =
+                `✅ Found ${target} at index ${i}`;
+
+            searching = false;
+            return;
+        }
+    }
+
+    boxes.forEach(box=>{
+        box.classList.add("notfound");
+    });
+
+    document.getElementById("status").innerHTML =
+        `❌ ${target} not found in array`;
+
+    searching = false;
+}
+
+function resetVisualizer(){
+
+    if(searching) return;
+
+    arr=[];
+
+    document.getElementById("arrayContainer").innerHTML="";
+    document.getElementById("comparisons").textContent="0";
+    document.getElementById("currentIndex").textContent="-";
+    document.getElementById("arraySize").textContent="0";
+
+    document.getElementById("status").textContent=
+    "Generate an array to begin.";
+
+    document.getElementById("target").value="";
+    document.getElementById("size").value="";
+}
+
+generateArray();
+
+</script>
+
+</body>
+</html>
